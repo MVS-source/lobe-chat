@@ -28,6 +28,7 @@ import { type RuntimeExecutorContext } from '../context';
 import { dispatchClientTool } from '../dispatchClientTool';
 import {
   archiveRuntimeToolResult,
+  attachWorkSourceMessage,
   buildPostProcessUrl,
   buildServerAgentMemberRunner,
   buildServerVirtualSubAgentRunner,
@@ -243,9 +244,19 @@ export const callToolsBatch =
                 manifest: batchManifestMap[chatToolPayload.identifier],
               });
               const dispatchResult = await dispatchClientTool(chatToolPayload, {
+                agentId: state.metadata?.agentId,
+                assistantMessageId: payload.parentMessageId,
+                documentId: state.metadata?.documentId,
+                groupId: state.metadata?.groupId,
                 operationId,
+                rootOperationId: operationId,
+                scope: state.metadata?.scope,
+                sourceMessageId: state.metadata?.sourceMessageId,
                 streamManager,
+                taskId: state.metadata?.taskId,
+                threadId: state.metadata?.threadId,
                 timeoutMs,
+                topicId: state.metadata?.topicId ?? ctx.topicId,
               });
               execution = { attempts: 1, result: dispatchResult };
             } else {
@@ -280,6 +291,7 @@ export const callToolsBatch =
                       payload.parentMessageId,
                     ),
                     // Assistant message owning this tool call (≠ source user message).
+                    anchorMessageId: payload.parentMessageId,
                     assistantMessageId: payload.parentMessageId,
                     deviceCapable: state.metadata?.executionPlan
                       ? isDeviceCapablePlan(state.metadata.executionPlan)
@@ -296,6 +308,7 @@ export const callToolsBatch =
                     // a batched device execScript loses the SKILL.md / selected
                     // working directory and runs from the daemon's default cwd.
                     projectSkills: resolveRunProjectSkills(state.metadata),
+                    rootOperationId: operationId,
                     scope: state.metadata?.scope,
                     serverDB: ctx.serverDB,
                     skipResultTruncation: true,
@@ -308,6 +321,7 @@ export const callToolsBatch =
                     taskId: state.metadata?.taskId,
                     threadId: state.metadata?.threadId,
                     toolCallId: chatToolPayload.id,
+                    toolMessageId: undefined,
                     toolManifestMap: batchManifestMap,
                     toolResultMaxLength: batchAgentConfig?.chatConfig?.toolResultMaxLength,
                     topicId: ctx.topicId,
@@ -416,6 +430,14 @@ export const callToolsBatch =
                 topicId: state.metadata?.topicId,
               });
               toolMessageIds.push(toolMessage.id);
+              await attachWorkSourceMessage({
+                rootOperationId: operationId,
+                serverDB: ctx.serverDB,
+                sourceMessageId: toolMessage.id,
+                sourceToolCallId: chatToolPayload.id,
+                userId: ctx.userId,
+                workspaceId: state.metadata?.workspaceId ?? ctx.workspaceId,
+              });
               log(`[${operationLogId}] Created tool message ${toolMessage.id} for ${toolName}`);
             } catch (error) {
               console.error(
