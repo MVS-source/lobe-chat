@@ -36,7 +36,7 @@
     "@lobechat/local-file-shell": "workspace:*",
     "@lobechat/tool-runtime": "workspace:*",
     "@trpc/client": "^11.18.0",
-    "@types/node": "^24.13.2",
+    "@types/node": "^24.13.3",
     "@types/semver": "^7.7.1",
     "@types/ws": "^8.18.1",
     "commander": "^13.1.0",
